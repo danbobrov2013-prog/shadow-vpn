@@ -31,7 +31,7 @@ class WireGuardController(context: Context) {
     fun permissionIntent(): Intent? = VpnService.prepare(appContext)
 
     fun validateProfile(profileText: String): Result<Unit> = runCatching {
-        require(profileText.isNotBlank()) { "VPN profile is empty." }
+        require(profileText.isNotBlank()) { "VPN profile is empty." }\n        require(profileText.length <= 65_536) { "VPN profile is too large (maximum 64 KB)." }\n        require(profileText.contains("[Interface]", ignoreCase = true)) {\n            "WireGuard profile is missing the [Interface] section."\n        }\n        require(profileText.contains("[Peer]", ignoreCase = true)) {\n            "WireGuard profile is missing the [Peer] section."\n        }
         require(!profileText.contains('<') && !profileText.contains('>')) {
             "This is an example template. Replace its placeholders with real server details first."
         }
