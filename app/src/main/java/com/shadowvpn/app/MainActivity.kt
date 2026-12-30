@@ -157,6 +157,12 @@ private fun ShadowHome(controller: WireGuardController) {
         }
     }
 
+    val orbScale by animateFloatAsState(
+        targetValue = if (isConnected) 1.045f else 1f,
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "connection-orb"
+    )
+
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Background) {
             Column(
