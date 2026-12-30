@@ -1,0 +1,20 @@
+# SHADOW VPN — WireGuard client template
+# This is an example only. It will NOT connect until the server operator
+# replaces every placeholder with values generated for this client.
+
+[Interface]
+PrivateKey = <CLIENT_PRIVATE_KEY_GENERATED_ON_DEVICE_OR_SECURELY>
+Address = <CLIENT_IPV4_CIDR>, <CLIENT_IPV6_CIDR>
+DNS = <TRUSTED_DNS_IPV4>
+
+[Peer]
+PublicKey = <SERVER_PUBLIC_KEY>
+Endpoint = <SERVER_PUBLIC_HOST_OR_IP>:51820
+AllowedIPs = 0.0.0.0/0, ::/0
+PersistentKeepalive = 25
+
+# SECURITY:
+# - Never commit a real PrivateKey or live client configuration to GitHub.
+# - Generate a unique key pair for each device.
+# - The server must have a matching peer entry for this client.
+# - Replace all placeholders before importing into SHADOW VPN.
