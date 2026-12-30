@@ -13,8 +13,8 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 
 /**
- * Thin adapter around the official WireGuard userspace backend.
- * The caller must obtain Android VPN consent and supply a real wg-quick profile.
+ * Adapter around the official WireGuard userspace backend.
+ * Only real server-issued profiles can establish a tunnel.
  * Private keys must never be committed to source control.
  */
 class WireGuardController(context: Context) {
@@ -30,10 +30,19 @@ class WireGuardController(context: Context) {
 
     fun permissionIntent(): Intent? = VpnService.prepare(appContext)
 
+    fun validateProfile(profileText: String): Result<Unit> = runCatching {
+        require(profileText.isNotBlank()) { "VPN profile is empty." }
+        require(!profileText.contains('<') && !profileText.contains('>')) {
+            "This is an example template. Replace its placeholders with real server details first."
+        }
+        Config.parse(ByteArrayInputStream(profileText.toByteArray(StandardCharsets.UTF_8)))
+        Unit
+    }
+
     fun connect(profileText: String, onComplete: (Result<Unit>) -> Unit) {
         executor.execute {
             val result = runCatching {
-                require(profileText.isNotBlank()) { "VPN profile is empty." }
+                validateProfile(profileText).getOrThrow()
                 val config = Config.parse(
                     ByteArrayInputStream(profileText.toByteArray(StandardCharsets.UTF_8))
                 )
