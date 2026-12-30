@@ -1,41 +1,42 @@
 # SHADOW VPN
 
-A dark, modern Android VPN client with a self-hosted WireGuard server.
+A modern Android VPN client backed by a self-hosted WireGuard server.
 
-## Project status
+## Current status
 
-**Milestone 1 — Android project scaffold and initial UI.**
+**Milestone 2 — WireGuard engine integrated (not yet connected to a provisioned server).**
 
-The current Android screen is a UI scaffold. It does not establish a VPN tunnel yet and must not be treated as a working VPN. WireGuard client integration, profile provisioning, and end-to-end testing are the next milestones.
+The app now includes the official WireGuard Android tunnel library, its VPN service declaration, and a controller that parses a supplied WireGuard profile and requests a real tunnel state change. The UI still does not provide a profile or invoke the controller, so the app is not yet ready for everyday VPN use.
 
 ## Android app
 
-- Kotlin
-- Jetpack Compose
+- Kotlin + Jetpack Compose
 - Minimum Android version: 8.0 (API 26)
 - Application ID: `com.shadowvpn.app`
+- Official WireGuard tunnel backend: `com.wireguard.android:tunnel`
 
-Open this repository in Android Studio and build the `:app` module.
+Open the repository in Android Studio and build the `:app` module. A GitHub Actions workflow also builds a debug APK and publishes it as a workflow artifact.
 
-## Self-hosted server
+## Server
 
-The `server/` directory contains a Docker Compose template for a WireGuard server using the LinuxServer image.
+The `server/` directory contains a Docker Compose template for a self-hosted WireGuard server.
 
-1. Provision a Linux VPS with a public IP address and a supported kernel.
-2. Copy `server/.env.example` to `server/.env` on the VPS.
-3. Set `SERVERURL` to the VPS public IP or DNS name.
-4. Allow the configured UDP port in the VPS firewall and provider firewall.
-5. Start with `docker compose up -d` from the server directory.
-6. Securely protect generated peer configuration and private keys. Never commit them.
+1. Provision a Linux VPS with a public IP address.
+2. Copy `server/.env.example` to `.env` on the VPS and replace the placeholder server address.
+3. Allow the configured UDP port in both the host and provider firewalls.
+4. Start the service with `docker compose up -d`.
+5. Securely provision a client profile for the Android app.
 
-Do not expose the generated client configuration publicly. The server template is not deployed by this repository; a VPS and operator configuration are required.
+Never commit generated client configurations, private keys, or server credentials. The server template is not deployed by this repository; a VPS and operator configuration are required.
 
 ## Roadmap
 
-- [x] Android project structure and initial dark UI
-- [x] Self-hosted WireGuard deployment template
-- [ ] Integrate the official WireGuard Android tunnel backend
-- [ ] Add secure profile provisioning and import
-- [ ] Implement Android VPN permission flow and connection state
-- [ ] Add server selection and diagnostics
-- [ ] Build and test release APK
+- [x] Android project and dark UI scaffold
+- [x] Self-hosted WireGuard server template
+- [x] Official WireGuard Android tunnel dependency
+- [x] VPN service registration and tunnel controller
+- [ ] Secure profile provisioning/import
+- [ ] Connect/disconnect flow with Android consent
+- [ ] Server list and connection diagnostics
+- [ ] End-to-end test against a deployed server
+- [ ] Release signing and APK distribution
