@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -195,7 +199,7 @@ private fun ShadowHome(controller: WireGuardController) {
                             )))
                     )
                     Box(
-                        modifier = Modifier.size(160.dp).clip(CircleShape)
+                        modifier = Modifier.size(160.dp).graphicsLayer { scaleX = orbScale; scaleY = orbScale }.clip(CircleShape)
                             .border(1.dp, if (isConnected) Green else Color(0xFF315B91), CircleShape)
                             .background(Color(0xFF101A2A)),
                         contentAlignment = Alignment.Center
@@ -322,7 +326,7 @@ private fun ShadowHome(controller: WireGuardController) {
                     color = Color(0xFF78869B), fontSize = 10.sp
                 )
                 Spacer(Modifier.height(20.dp))
-                Text("SHADOW VPN  •  VERSION 0.4.0", color = Color(0xFF566174), fontSize = 9.sp, letterSpacing = 1.sp)
+                Text("SHADOW VPN  •  VERSION 0.5.0", color = Color(0xFF566174), fontSize = 9.sp, letterSpacing = 1.sp)
             }
         }
     }
