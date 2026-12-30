@@ -50,6 +50,7 @@ class WireGuardController(context: Context) {
         executor.execute {
             val result = runCatching {
                 backend.setState(tunnel, Tunnel.State.DOWN, null)
+                Unit
             }
             onComplete(result)
         }
