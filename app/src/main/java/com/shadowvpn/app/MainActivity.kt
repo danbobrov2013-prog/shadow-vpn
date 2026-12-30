@@ -1,7 +1,6 @@
 package com.shadowvpn.app
 
 import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
@@ -36,10 +36,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +59,7 @@ private val Panel = Color(0xFF111827)
 private val Muted = Color(0xFF8995A8)
 private val Accent = Color(0xFF579BFF)
 private val White = Color(0xFFF4F7FC)
+private val Green = Color(0xFF39C99A)
 
 class MainActivity : ComponentActivity() {
     private lateinit var controller: WireGuardController
@@ -84,14 +85,14 @@ private fun ShadowHome(controller: WireGuardController) {
     var isBusy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("NOT CONNECTED") }
     var message by remember {
-        mutableStateOf("Import a WireGuard configuration supplied by your VPN server.")
+        mutableStateOf("Import a real WireGuard profile from your VPN server.")
     }
 
     fun connectWithProfile() {
         val config = profileText ?: return
         isBusy = true
         status = "CONNECTING"
-        message = "Starting the WireGuard tunnel…"
+        message = "Starting the encrypted WireGuard tunnel…"
         controller.connect(config) { result ->
             isBusy = false
             result.onSuccess {
@@ -109,9 +110,8 @@ private fun ShadowHome(controller: WireGuardController) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            connectWithProfile()
-        } else {
+        if (result.resultCode == Activity.RESULT_OK) connectWithProfile()
+        else {
             status = "PERMISSION REQUIRED"
             message = "Android VPN permission was not granted. No tunnel was started."
         }
@@ -126,30 +126,37 @@ private fun ShadowHome(controller: WireGuardController) {
                     it.readText()
                 } ?: error("Could not read the selected file.")
             }
-            loaded.onSuccess { text ->
-                profileText = text
-                profileLabel = "WireGuard profile imported"
-                status = "PROFILE READY"
-                message = "Profile is kept in app memory only; it is not uploaded."
-            }.onFailure { error ->
-                profileText = null
-                profileLabel = "No profile imported"
-                status = "IMPORT FAILED"
-                message = error.message ?: "Could not read the profile."
-            }
+            loaded.fold(
+                onSuccess = { text ->
+                    controller.validateProfile(text).fold(
+                        onSuccess = {
+                            profileText = text
+                            profileLabel = "WireGuard profile ready"
+                            status = "PROFILE READY"
+                            message = "Configuration parsed successfully. It stays in app memory only."
+                        },
+                        onFailure = { error ->
+                            profileText = null
+                            profileLabel = "Invalid configuration"
+                            status = "PROFILE REJECTED"
+                            message = error.message ?: "This file is not a usable WireGuard profile."
+                        }
+                    )
+                },
+                onFailure = { error ->
+                    profileText = null
+                    profileLabel = "Import failed"
+                    status = "IMPORT FAILED"
+                    message = error.message ?: "Could not read the profile."
+                }
+            )
         }
-    }
-
-    DisposableEffect(controller) {
-        onDispose { }
     }
 
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Background) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -160,98 +167,112 @@ private fun ShadowHome(controller: WireGuardController) {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
                                 .background(Color(0xFF172A48)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Outlined.Lock, contentDescription = null, tint = Accent)
                         }
-                        Column(modifier = Modifier.padding(start = 11.dp)) {
-                            Text("SHADOW", color = White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                        Column(Modifier.padding(start = 11.dp)) {
+                            Text("SHADOW", color = White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
                             Text("PRIVATE NETWORK", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                         }
                     }
                     Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = Muted)
                 }
 
-                Spacer(Modifier.height(38.dp))
+                Spacer(Modifier.height(34.dp))
                 Text("YOUR PRIVACY,", color = Muted, fontSize = 12.sp, letterSpacing = 2.4.sp)
                 Text("YOUR CONTROL.", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(30.dp))
+                Spacer(Modifier.height(26.dp))
 
                 Box(contentAlignment = Alignment.Center) {
                     Box(
-                        modifier = Modifier.size(210.dp).clip(CircleShape)
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(
-                                        if (isConnected) Color(0xFF145B4A) else Color(0xFF1A3B69),
-                                        Color(0xFF101A2B),
-                                        Background
-                                    )
-                                )
-                            )
+                        modifier = Modifier.size(214.dp).clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(
+                                if (isConnected) Color(0xFF145B4A) else Color(0xFF1A3B69),
+                                Color(0xFF101A2B), Background
+                            )))
                     )
                     Box(
-                        modifier = Modifier.size(158.dp).clip(CircleShape)
-                            .border(
-                                1.dp,
-                                if (isConnected) Color(0xFF39C99A) else Color(0xFF315B91),
-                                CircleShape
-                            )
+                        modifier = Modifier.size(160.dp).clip(CircleShape)
+                            .border(1.dp, if (isConnected) Green else Color(0xFF315B91), CircleShape)
                             .background(Color(0xFF101A2A)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             if (isConnected) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
                             contentDescription = null,
-                            tint = if (isConnected) Color(0xFF39C99A) else Accent,
-                            modifier = Modifier.size(52.dp)
+                            tint = if (isConnected) Green else Accent,
+                            modifier = Modifier.size(54.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
-                Text(status, color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(18.dp))
+                Text(status, color = if (isConnected) Green else White, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Spacer(Modifier.height(7.dp))
                 Text(message, color = Muted, fontSize = 12.sp)
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(24.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Panel),
                     shape = RoundedCornerShape(18.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
-                                .background(Color(0xFF1B2A40)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Outlined.Description, contentDescription = null, tint = Accent)
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+                                    .background(Color(0xFF1B2A40)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.Description, contentDescription = null, tint = Accent)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("VPN CONFIGURATION", color = Muted, fontSize = 9.sp, letterSpacing = 1.3.sp)
+                                Text(profileLabel, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            if (profileText != null) {
+                                Icon(Icons.Outlined.CheckCircle, contentDescription = "Validated", tint = Green)
+                            }
                         }
-                        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text("VPN CONFIGURATION", color = Muted, fontSize = 9.sp, letterSpacing = 1.3.sp)
-                            Text(profileLabel, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            if (profileText != null) "Profile syntax checked. Ready to connect."
+                            else "No server profile is installed. The example file is only a template.",
+                            color = Muted, fontSize = 11.sp
+                        )
                     }
                 }
 
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    onClick = { profilePicker.launch(arrayOf("*/*")) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    onClick = { profilePicker.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) },
+                    enabled = !isBusy && !isConnected,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1B2A40),
-                        contentColor = White
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B2A40), contentColor = White)
                 ) {
                     Icon(Icons.Outlined.Description, contentDescription = null)
                     Text("  IMPORT WIREGUARD PROFILE", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                }
+
+                if (profileText != null && !isConnected) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            profileText = null
+                            profileLabel = "No profile imported"
+                            status = "NOT CONNECTED"
+                            message = "Profile removed from app memory."
+                        },
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(13.dp)
+                    ) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+                        Text("  REMOVE PROFILE")
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -272,15 +293,14 @@ private fun ShadowHome(controller: WireGuardController) {
                                 }
                             }
                         } else if (profileText == null) {
-                            profilePicker.launch(arrayOf("*/*"))
+                            profilePicker.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
                         } else {
                             val permission = controller.permissionIntent()
-                            if (permission == null) connectWithProfile()
-                            else permissionLauncher.launch(permission)
+                            if (permission == null) connectWithProfile() else permissionLauncher.launch(permission)
                         }
                     },
                     enabled = !isBusy,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(58.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isConnected) Color(0xFFE36B6B) else Accent,
@@ -290,8 +310,7 @@ private fun ShadowHome(controller: WireGuardController) {
                     Icon(Icons.Outlined.Bolt, contentDescription = null)
                     Text(
                         if (isBusy) "  PLEASE WAIT" else if (isConnected) "  DISCONNECT" else "  CONNECT",
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.4.sp
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp
                     )
                     Spacer(Modifier.weight(1f))
                     Icon(Icons.Outlined.ArrowForward, contentDescription = null)
@@ -299,17 +318,11 @@ private fun ShadowHome(controller: WireGuardController) {
 
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    "Profile keys stay on this device and are not sent to SHADOW servers.",
-                    color = Color(0xFF78869B),
-                    fontSize = 10.sp
+                    "Your configuration is processed locally. Never share your .conf file or private key.",
+                    color = Color(0xFF78869B), fontSize = 10.sp
                 )
-                Spacer(Modifier.height(22.dp))
-                Text(
-                    "SHADOW VPN  •  VERSION 0.3.0",
-                    color = Color(0xFF566174),
-                    fontSize = 9.sp,
-                    letterSpacing = 1.sp
-                )
+                Spacer(Modifier.height(20.dp))
+                Text("SHADOW VPN  •  VERSION 0.4.0", color = Color(0xFF566174), fontSize = 9.sp, letterSpacing = 1.sp)
             }
         }
     }
